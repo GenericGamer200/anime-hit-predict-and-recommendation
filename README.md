@@ -1,11 +1,13 @@
 # 🎌 Anime Hit Predictor & Recommendation System
 
-[![Live Demo - Hugging Face Spaces](https://shields.io🤗%20Hugging%20Face-Live%20Demo-blue)](https://huggingface.co)
+[![Live Demo - Streamlit](https://shields.io)](https://streamlit.app)
 [![Python 3.10+](https://shields.io)](https://python.org)
 [![Scikit-Learn](https://shields.io)](https://scikit-learn.org)
-[![Streamlit](https://shields.io)](https://streamlit.io)
+[![XGBoost](https://shields.io)](https://readthedocs.io)
 
 An end-to-end Machine Learning web application built following the **CRISP-DM** methodology. This project combines a **Supervised Classification pipeline** (to predict whether an anime concept will become a Top-Tier Hit with a MyAnimeList score ≥ 7.5) with a **Metadata-Weighted Content-Based Recommendation System** (to discover similar titles).
+
+🔗 **Live Web App:** [https://streamlit.app](https://streamlit.app)
 
 ---
 
@@ -99,4 +101,4 @@ Once started, open **`http://localhost:8501`** in your web browser.
 
 - **Data Processing & ML:** `pandas`, `numpy`, `scikit-learn`, `xgboost`, `joblib`, `pyarrow`
 - **Visualization:** `matplotlib`, `seaborn`
-- **Deployment & UI:** `streamlit`, Hugging Face Spaces
+- **Deployment & UI:** `streamlit`, Streamlit Community Cloud
