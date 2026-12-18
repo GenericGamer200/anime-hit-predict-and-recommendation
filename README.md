@@ -11,9 +11,9 @@ An end-to-end Machine Learning web application built following the **CRISP-DM** 
 1. **🔮 Hit Score Predictor (Supervised ML):**
    - Evaluates anime metadata (`type`, `source`, `rating`, `primary_studio`, `episodes`, `duration_min`) and text features (`genres`, `themes`, `demographics`, `synopsis`).
    - Built with a leakage-free `ColumnTransformer` + `TfidfVectorizer` pipeline serialized via `joblib`.
-2. **🎬 Anime Recommender (Content-Based Filtering):**
-   - Supports searching by **existing anime title** or **custom plot/vibe descriptions**.
-   - Applies **3× metadata weighting** on genres/themes, genre-overlap boosting, and automatic SFW filtering for accurate, clean recommendations.
+2. **🎬 Hybrid Anime Recommender (Content-Based + RF Quality Ranking):**
+   - Supports searching by **existing anime title** or **custom plot/vibe descriptions**, with a **Minimum MAL Score filter** and franchise sequel toggle.
+   - Combines **3× metadata-weighted TF-IDF cosine similarity** with the trained **Random Forest `AI Hit Score` probability** to rank high-potential matches, while automatically filtering out NSFW (`Rx`/`Hentai`) entries.
 
 ---
 
@@ -56,7 +56,7 @@ Follow these steps to run the application on your local machine:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com
+git clone https://github.com/GenericGamer200/anime-hit-predict-and-recommendation
 cd YOUR-REPO-NAME
 ```
 
