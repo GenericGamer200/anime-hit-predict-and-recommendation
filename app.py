@@ -17,6 +17,9 @@ def load_assets():
     df = df[~df['genres'].fillna('').str.contains('Hentai|Erotica', case=False, na=False)].copy()
     df = df.reset_index(drop=True)
     
+    # Normalize MAL score (0.0 to 1.0) so high-rated shows get a quality boost in plot search
+    df['norm_score'] = (df['score'].fillna(5.0) - 5.0).clip(lower=0) / 5.0
+    
     # 2. Give Genres, Themes, and Demographics 3x weight over raw synopsis words
     genres_clean = df['genres'].fillna('').str.replace(',', ' ')
     themes_clean = df['themes'].fillna('').str.replace(',', ' ')
@@ -93,10 +96,12 @@ with tab1:
 # ==========================================
 with tab2:
     st.subheader("Find Similar Anime")
-    col_a, col_b = st.columns([3, 1])
+    col_a, col_b, col_c = st.columns([2, 1, 1])
     with col_a:
         search_mode = st.radio("Search by:", ["Pick an Existing Anime", "Describe a Plot / Vibe"], horizontal=True)
     with col_b:
+        min_score = st.slider("Minimum MAL Score", min_value=5.0, max_value=8.5, value=7.0, step=0.1)
+    with col_c:
         exclude_same_franchise = st.checkbox("Hide direct sequels/same title", value=False)
     
     if search_mode == "Pick an Existing Anime":
@@ -104,7 +109,6 @@ with tab2:
         idx = df[df['name'] == selected_title].index[0]
         sim_scores = cosine_similarity(tfidf_matrix[idx], tfidf_matrix).flatten()
         
-        # Boost candidates that share at least one primary genre with the picked anime
         target_genres = set(str(df.loc[idx, 'genres']).split(', '))
         genre_bonus = df['genres'].fillna('').apply(
             lambda g: 0.15 if len(target_genres.intersection(set(g.split(', ')))) > 0 else 0.0
@@ -117,17 +121,25 @@ with tab2:
         for i in sorted_indices:
             if i == idx:
                 continue
+            if df.loc[i, 'score'] < min_score:
+                continue
             if exclude_same_franchise and base_word in df.loc[i, 'name'].lower():
                 continue
             top_indices.append(i)
             if len(top_indices) == 5:
                 break
     else:
-        custom_query = st.text_input("Enter keywords or plot idea:", value="magical girl transformation friendship battle")
-        if custom_query:
+        custom_query = st.text_input("Enter keywords or plot idea:", value="time travel psychological thriller science experiment")
+        if custom_query.strip():
             q_vec = tfidf.transform([custom_query])
             sim_scores = cosine_similarity(q_vec, tfidf_matrix).flatten()
-            top_indices = sim_scores.argsort()[::-1][:5]
+            
+            # Blend text relevance (80%) with normalized MAL quality score (20%) when relevance > 0
+            quality_boost = np.where(sim_scores > 0.05, df['norm_score'].values * 0.12, 0.0)
+            final_scores = sim_scores + quality_boost
+            
+            sorted_indices = final_scores.argsort()[::-1]
+            top_indices = [i for i in sorted_indices if df.loc[i, 'score'] >= min_score][:5]
         else:
             top_indices = []
 
@@ -141,3 +153,5 @@ with tab2:
                 st.markdown(f"**{row['name']}**")
                 st.caption(f"⭐ {row['score']} | {row['type']}")
                 st.caption(f"🏷️ {row['genres']} | {row['themes']}")
+    else:
+        st.warning("No matches found above that minimum score—try lowering the Minimum MAL Score slider.")

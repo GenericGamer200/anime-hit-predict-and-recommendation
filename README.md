@@ -1,9 +1,8 @@
 # 🎌 Anime Hit Predictor & Recommendation System
 
-
 An end-to-end Machine Learning web application built following the **CRISP-DM** methodology. This project combines a **Supervised Classification pipeline** (to predict whether an anime concept will become a Top-Tier Hit with a MyAnimeList score ≥ 7.5) with a **Metadata-Weighted Content-Based Recommendation System** (to discover similar titles).
 
-🔗 **Live Web App:** [https://streamlit.app](https://streamlit.app)
+🔗 **Live Web App:** [click here!](https://anime-predict-and-recommendation.streamlit.app)
 
 ---
 
