@@ -17,10 +17,18 @@ def load_assets():
     df = df[~df['genres'].fillna('').str.contains('Hentai|Erotica', case=False, na=False)].copy()
     df = df.reset_index(drop=True)
     
-    # Normalize MAL score (0.0 to 1.0) so high-rated shows get a quality boost in plot search
-    df['norm_score'] = (df['score'].fillna(5.0) - 5.0).clip(lower=0) / 5.0
+    # 2. Score the catalog using your trained Random Forest pipeline
+    df['primary_studio'] = df['studios'].fillna('Unknown').apply(lambda x: x.split(',')[0].strip())
+    df['text_features'] = (
+        df['genres'].fillna('') + ' ' +
+        df['themes'].fillna('') + ' ' +
+        df['demographics'].fillna('') + ' ' +
+        df['synopsis'].fillna('')
+    )
+    model_cols = ['type', 'source', 'rating', 'primary_studio', 'episodes', 'duration_min', 'text_features']
+    df['ai_hit_prob'] = model.predict_proba(df[model_cols])[:, 1]
     
-    # 2. Give Genres, Themes, and Demographics 3x weight over raw synopsis words
+    # 3. Give Genres, Themes, and Demographics 3x weight over raw synopsis words
     genres_clean = df['genres'].fillna('').str.replace(',', ' ')
     themes_clean = df['themes'].fillna('').str.replace(',', ' ')
     demo_clean = df['demographics'].fillna('').str.replace(',', ' ')
@@ -92,7 +100,7 @@ with tab1:
         st.progress(float(prob))
 
 # ==========================================
-# TAB 2: CONTENT-BASED ANIME RECOMMENDER
+# TAB 2: HYBRID CONTENT + RF RECOMMENDER
 # ==========================================
 with tab2:
     st.subheader("Find Similar Anime")
@@ -113,7 +121,7 @@ with tab2:
         genre_bonus = df['genres'].fillna('').apply(
             lambda g: 0.15 if len(target_genres.intersection(set(g.split(', ')))) > 0 else 0.0
         ).values
-        final_scores = sim_scores + genre_bonus
+        final_scores = sim_scores + genre_bonus + (df['ai_hit_prob'].values * 0.05)
         
         sorted_indices = final_scores.argsort()[::-1]
         top_indices = []
@@ -134,8 +142,8 @@ with tab2:
             q_vec = tfidf.transform([custom_query])
             sim_scores = cosine_similarity(q_vec, tfidf_matrix).flatten()
             
-            # Blend text relevance (80%) with normalized MAL quality score (20%) when relevance > 0
-            quality_boost = np.where(sim_scores > 0.05, df['norm_score'].values * 0.12, 0.0)
+            # Blend text relevance with your trained Random Forest Hit Probability
+            quality_boost = np.where(sim_scores > 0.05, df['ai_hit_prob'].values * 0.15, 0.0)
             final_scores = sim_scores + quality_boost
             
             sorted_indices = final_scores.argsort()[::-1]
@@ -151,7 +159,7 @@ with tab2:
                 if pd.notna(row['image_url']):
                     st.image(row['image_url'], use_container_width=True)
                 st.markdown(f"**{row['name']}**")
-                st.caption(f"⭐ {row['score']} | {row['type']}")
+                st.caption(f"⭐ MAL: {row['score']} | 🔥 AI Hit: {row['ai_hit_prob']:.0%}")
                 st.caption(f"🏷️ {row['genres']} | {row['themes']}")
     else:
         st.warning("No matches found above that minimum score—try lowering the Minimum MAL Score slider.")
